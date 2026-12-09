@@ -394,3 +394,4 @@ v0.9.4.3
 * blockcheck2: fix command injection via domain and strategy text
 init.d: fix service start when config file is absent
 * zapret-obfs: ippxor - drop the packet when it cannot be rebuilt
+ipset: validate list lines before passing them to nft
