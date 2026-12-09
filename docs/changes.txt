@@ -392,9 +392,9 @@ v0.9.4.3
 * builder_linux: org.conman.dns lua module build example
 * zapret-auto: key the per connection automate record by the same key as the per host record. all orchestrator instances shared one connection record, so only the first one had its failures counted
 * blockcheck2: fix command injection via domain and strategy text
-init.d: fix service start when config file is absent
+* init.d: fix service start when config file is absent
 * zapret-obfs: ippxor - drop the packet when it cannot be rebuilt
-ipset: validate list lines before passing them to nft
+* ipset: validate list lines before passing them to nft
 * nfqws2: do not raise from dissect rebuild on bad field type
 * nfqws2: compute desync instance names once at argument parse time instead of twice per function per packet
 * nfqws2: build ipcache keys without snprintf
