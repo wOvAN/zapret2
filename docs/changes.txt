@@ -397,3 +397,4 @@ init.d: fix service start when config file is absent
 ipset: validate list lines before passing them to nft
 * nfqws2: do not raise from dissect rebuild on bad field type
 * nfqws2: compute desync instance names once at argument parse time instead of twice per function per packet
+* nfqws2: build ipcache keys without snprintf
