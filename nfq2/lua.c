@@ -1754,7 +1754,12 @@ void lua_push_ctrack(lua_State *L, const t_ctrack *ctrack, const t_ctrack_positi
 		lua_pushf_str(L, "l7proto", l7proto_str(ctrack->l7proto));
 		lua_pushf_str(L, "hostname", ctrack->hostname);
 		if (ctrack->hostname) lua_pushf_bool(L, "hostname_is_ip", ctrack->hostname_is_ip);
-		lua_pushf_reg(L, "lua_state", ctrack->lua_state);
+		if (ctrack->lua_state==LUA_NOREF)
+			// the ref is released by ConntrackClearLua(). strategies index track.lua_state
+			// unconditionally, so pushing nil makes every packet of the connection error out
+			lua_pushf_table(L, "lua_state");
+		else
+			lua_pushf_reg(L, "lua_state", ctrack->lua_state);
 		lua_pushf_bool(L, "lua_in_cutoff", ctrack->b_lua_in_cutoff);
 		lua_pushf_bool(L, "lua_out_cutoff", ctrack->b_lua_out_cutoff);
 		lua_pushf_number(L, "t_start", (lua_Number)ctrack->t_start.tv_sec + ctrack->t_start.tv_nsec/1000000000.);
@@ -2059,7 +2064,9 @@ bool lua_reconstruct_ip6hdr(lua_State *L, int idx, struct ip6_hdr *ip6, size_t *
 		case LUA_TNIL:
 			break;
 		case LUA_TNUMBER:
-			ip6->ip6_ctlun.ip6_un1.ip6_un1_plen = htons((uint16_t)luaL_checkinteger(L,-1));
+			// do not use luaL_checkinteger() here. it raises, and this runs after the desync function
+			// lua_pcall has returned, with no protected frame around it
+			ip6->ip6_ctlun.ip6_un1.ip6_un1_plen = htons((uint16_t)lua_tolint(L,-1));
 			have_plen = true;
 			break;
 		default:
@@ -2076,8 +2083,7 @@ bool lua_reconstruct_ip6hdr(lua_State *L, int idx, struct ip6_hdr *ip6, size_t *
 	LUA_STACK_GUARD_LEAVE(L, 0)
 	return b;
 err:
-	lua_pop(L, 1);
-	LUA_STACK_GUARD_LEAVE(L, 0)
+	LUA_STACK_GUARD_UNWIND(L)
 	return false;
 }
 
@@ -2174,8 +2180,7 @@ bool lua_reconstruct_iphdr(lua_State *L, int idx, struct ip *ip, size_t *len)
 	LUA_STACK_GUARD_LEAVE(L, 0)
 	return true;
 err:
-	lua_pop(L, 1);
-	LUA_STACK_GUARD_LEAVE(L, 0)
+	LUA_STACK_GUARD_UNWIND(L)
 	return false;
 }
 static int luacall_reconstruct_iphdr(lua_State *L)
@@ -2327,8 +2332,7 @@ bool lua_reconstruct_tcphdr(lua_State *L, int idx, struct tcphdr *tcp, size_t *l
 	LUA_STACK_GUARD_LEAVE(L, 0)
 	return b;
 err:
-	lua_pop(L, 1);
-	LUA_STACK_GUARD_LEAVE(L, 0)
+	LUA_STACK_GUARD_UNWIND(L)
 	return false;
 }
 static int luacall_reconstruct_tcphdr(lua_State *L)
@@ -2373,8 +2377,7 @@ bool lua_reconstruct_udphdr(lua_State *L, int idx, struct udphdr *udp)
 	LUA_STACK_GUARD_LEAVE(L, 0)
 	return true;
 err:
-	lua_pop(L, 1);
-	LUA_STACK_GUARD_LEAVE(L, 0)
+	LUA_STACK_GUARD_UNWIND(L)
 	return false;
 }
 static int luacall_reconstruct_udphdr(lua_State *L)
@@ -2418,8 +2421,7 @@ bool lua_reconstruct_icmphdr(lua_State *L, int idx, struct icmp46 *icmp)
 	LUA_STACK_GUARD_LEAVE(L, 0)
 	return true;
 err:
-	lua_pop(L, 1);
-	LUA_STACK_GUARD_LEAVE(L, 0)
+	LUA_STACK_GUARD_UNWIND(L)
 	return false;
 }
 static int luacall_reconstruct_icmphdr(lua_State *L)
