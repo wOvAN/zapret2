@@ -49,7 +49,7 @@ function automate_host_record(desync)
 	end
 
 	askey = automate_state_key(desync)
-	DLOG("automate: host record key 'autostate."..askey.."."..hostkey.."'")
+	if b_debug then DLOG("automate: host record key 'autostate."..askey.."."..hostkey.."'") end
 	if not autostate then
 		autostate = {}
 	end
@@ -391,7 +391,7 @@ function circular(ctx, desync)
 		end
 	end
 
-	DLOG("circular: current strategy "..hrec.nstrategy)
+	if b_debug then DLOG("circular: current strategy "..hrec.nstrategy) end
 	while true do
 		local instance = plan_instance_pop(desync)
 		if not instance then break end
@@ -571,7 +571,7 @@ function repeater(ctx, desync)
 			DLOG("repeater: break by iff")
 			break
 		end
-		DLOG("repeater: "..repinst.." "..r.."/"..repeats)
+		if b_debug then DLOG("repeater: "..repinst.." "..r.."/"..repeats) end
 		-- nested orchestrators can also pop
 		local ct_end = #desync.plan - instances
 		repeat
