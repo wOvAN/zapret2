@@ -399,3 +399,13 @@ v0.9.4.3
 * nfqws2: compute desync instance names once at argument parse time instead of twice per function per packet
 * nfqws2: build ipcache keys without snprintf
 * nfqws2: cache interface name by ifindex. SIOCGIFNAME was one ioctl per packet
+* nfqws2: invalidate the interface name cache on SIGHUP. interfaces can be renamed in place, ifindex survives and the cached name does not
+* nfqws2: do not raise from dissect reconstruct: replace the last luaL_checkinteger with a conversion, unwind the stack instead of checking it on the error path
+* nfqws2: push an empty lua state table when the reference was released. strategies index track.lua_state unconditionally, nil made every packet of the connection error out and pass unmodified
+* nfqws2: init the desync function instance field on allocation, check dns header length before reading the counters, do not read the session id length from a fake tls blob shorter than the header
+* nfqws2: skip the wlan ssid lookup when no profile filters by ssid
+* zapret-obfs: ippxor - reconstruct_dissect raises, it does not return nil, so the drop path never ran and the cleartext packet went out
+* zapret-lib, zapret-auto: build per packet debug strings only when debug is on
+* blockcheck2: escape strategy text before the result dedup hash too. the previous fix covered only the report side
+* ipset: keep ip2net address ranges in nft element lists. the line filter silently dropped them
+* init.d: guard the config source in the openwrt hotplug script. same fix as in functions, missed here
