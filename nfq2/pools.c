@@ -978,7 +978,7 @@ static void ipcache4Destroy(ip_cache4 **ipcache)
 static void ipcache4Key(ip4if *key, const struct in_addr *a, const char *iface)
 {
 	memset(key,0,sizeof(*key)); // make sure everything is zero
-	key->addr = *a;
+	memcpy(&key->addr, a, sizeof(key->addr));	// a points into the packet buffer. the direct load is unaligned there, which is a kernel fixup per packet on mips
 	if (iface)
 	{
 		// snprintf(dst,n,"%s",iface) is a PLT call that parses a format string. this runs on the
@@ -1043,7 +1043,7 @@ static void ipcache6Destroy(ip_cache6 **ipcache)
 static void ipcache6Key(ip6if *key, const struct in6_addr *a, const char *iface)
 {
 	memset(key,0,sizeof(*key)); // make sure everything is zero
-	key->addr = *a;
+	memcpy(&key->addr, a, sizeof(key->addr));	// a points into the packet buffer. the direct load is unaligned there, which is a kernel fixup per packet on mips
 	if (iface)
 	{
 		// snprintf(dst,n,"%s",iface) is a PLT call that parses a format string. this runs on the
