@@ -31,7 +31,7 @@ unit()
 		fi
 		# detect_leaks=0 : the tests leave pools and Lua references allocated on purpose, the point is
 		# memory safety of the code under test, not the test fixtures
-		out=$(ASAN_OPTIONS=detect_leaks=0 BENCH="${BENCH:-0}" "./$OUT/$t" 2>&1)
+		out=$(UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ASAN_OPTIONS=detect_leaks=0 BENCH="${BENCH:-0}" "./$OUT/$t" 2>&1)
 		trc=$?
 		line=$(printf '%s\n' "$out" | grep -m1 -E "checks,|ERROR: AddressSanitizer|runtime error|PANIC:")
 		if [ "$trc" = 0 ]; then

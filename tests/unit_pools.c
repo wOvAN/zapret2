@@ -59,6 +59,33 @@ static void test_key_parity(void)
 	}
 }
 
+// &dis->ip->ip_src is 2 mod 4 in a packet framed by ethernet. The key builders used to load
+// through that pointer, which is an unaligned 4 byte load (16 for ipv6): a kernel fixup per packet
+// on mips, undefined behaviour everywhere. Built with ubsan the load is reported and the test stops.
+// The key must not depend on the alignment of the address it was handed.
+static void test_key_unaligned(void)
+{
+	static union { double d; char b[32]; } ua4, ua6;	// the value read from these is off alignment
+	static union { double d; char b[32]; } ok4, ok6;	// the same value, aligned
+	struct ip4if k4a, k4b;
+	struct ip6if k6a, k6b;
+	const char addr4[4] = { 0x7f, 0x00, 0x00, 0x01 };
+	const char addr6[16] = { 0x20,0x01,0x0d,0xb8, 0,0,0,0, 0,0,0,0, 0,0,0,0x01 };
+
+	memcpy(ua4.b + 1, addr4, 4);	memcpy(ok4.b, addr4, 4);
+	memcpy(ua6.b + 1, addr6, 16);	memcpy(ok6.b, addr6, 16);
+
+	ipcache4Key(&k4a, (const struct in_addr *)ok4.b, "ppp0");
+	ipcache4Key(&k4b, (const struct in_addr *)(ua4.b + 1), "ppp0");
+	CHECK(!memcmp(&k4b.addr, addr4, 4), "the ipv4 key must carry the address it was handed");
+	CHECK(!memcmp(&k4a, &k4b, sizeof(k4a)), "the ipv4 key must not depend on the alignment of the address");
+
+	ipcache6Key(&k6a, (const struct in6_addr *)ok6.b, "ppp0");
+	ipcache6Key(&k6b, (const struct in6_addr *)(ua6.b + 1), "ppp0");
+	CHECK(!memcmp(&k6b.addr, addr6, 16), "the ipv6 key must carry the address it was handed");
+	CHECK(!memcmp(&k6a, &k6b, sizeof(k6a)), "the ipv6 key must not depend on the alignment of the address");
+}
+
 static void test_key_roundtrip(void)
 {
 	// a key built for lookup must find the entry inserted with the same address + iface
@@ -91,6 +118,7 @@ int main(int argc, char **argv)
 	(void)argc; (void)argv;
 	init_params(&params);
 	test_key_parity();
+	test_key_unaligned();
 	test_key_roundtrip();
 	if (getenv("BENCH")) bench();
 	return zt_done("unit_pools");

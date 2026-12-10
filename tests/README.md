@@ -38,7 +38,7 @@ TREE=/path/zapret2-master/nfq2 BASE=/path/zapret2-master NFQWS2=/path/zapret2-ma
 
 | тест | на master | что чинит |
 |---|---|---|
-| `unit_desync` | asan `heap-buffer-overflow`, DNS короткой длины | чтение за концом пакета (#382) |
+| `unit_pools` | ubsan `load of misaligned address` | `ipcache4Key`/`ipcache6Key` читали адрес по указателю внутрь пакета (в ethernet кадре IP заголовок не выровнен) - на mips это trap в ядро на каждый пакет (#384) |
 | `unit_protocol` | asan `heap-buffer-overflow`, TLSMod на коротком record | то же |
 | `unit_lua` | `PANIC: unprotected error in call to Lua API` | сборка заголовков из dissect-таблицы бросала ошибку вне `lua_pcall` и вешала демон (#372) |
 | `unit_instances` | NA - не собирается, в `struct func_list` нет поля `instance` | имя инстанса считается один раз при сборке профиля (#379) |
@@ -48,12 +48,13 @@ TREE=/path/zapret2-master/nfq2 BASE=/path/zapret2-master NFQWS2=/path/zapret2-ma
 | `shell` create_ipset | строка списка может выйти из блока `add element` в `nft`; строка с отступом теряет адрес | фильтр строк списка (#374) |
 | `shell` init.d | `. "$ZAPRET_CONFIG"` без проверки файла: в ash/dash скрипт умирает целиком, `zapret2 start` не делает ничего | guard на существование конфига |
 
-`unit_pools` и `unit_helpers` проходят на обоих деревьях: это страховка от изменения поведения, а
-не доказательство фикса.
+`unit_helpers` проходит на обоих деревьях: это страховка от изменения поведения, а не доказательство
+фикса. Побайтовая сверка ключей ipcache (`test_key_parity`) тоже проходит на обоих - она проверяет,
+ что оптимизация не изменила поведение.
 
 ## Бенчмарки
 
-Мерялось на x86-64 (native), не на MT7621. Числы - отношение путей внутри одного запуска, абсолютные
+Мерялось на x86-64 (native), не на MT7621. UBSan включён fatal (`halt_on_error`): находка, которая только печатается, читается как «прошло». Числы - отношение путей внутри одного запуска, абсолютные
 наносекунды между запусками гуляют в 2-3 раза.
 
 | что | patched | master | эффект |
@@ -86,7 +87,7 @@ TREE=/path/zapret2-master/nfq2 BASE=/path/zapret2-master NFQWS2=/path/zapret2-ma
 
 | файл | что проверяет |
 |---|---|
-| `unit_pools.c` | побайтовое совпадение `ipcache4Key`/`ipcache6Key` с эталоном на `snprintf`, roundtrip ключа |
+| `unit_pools.c` | побайтовое совпадение `ipcache4Key`/`ipcache6Key` с эталоном на `snprintf`, roundtrip ключа, ключ по невыровненному адресу (мусор в key = неверный lookup) |
 | `unit_desync.c` | DNS длиной 0..11 байт (asan), кеш hostname по валидной A-записи, обрезка имени |
 | `unit_protocol.c` | TLSMod на 11/43-байтовых record, переполнение session-id, валидный ClientHello без изменений |
 | `unit_helpers.c` | `ipv6_addr_is_zero` во всех 16 позициях |
